@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>LIGHT WARS AR — Laser Tag • Rhino Rush</title>
+<style>
+:root {
+  --bg-1: #160c28;
+  --bg-2: #5b1d36;
+  --bg-3: #d95b26;
+  --panel: rgba(16, 18, 32, 0.88);
+  --panel-2: rgba(28, 32, 54, 0.92);
+  --border: rgba(255, 255, 255, 0.14);
+  --accent: #ff7a1a;
+  --accent-2: #19c37d;
+  --text: #f5f7ff;
+  --muted: #9aa3be;
+  --danger: #ff3b5c;
+  --gold: #ffbe2e;
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d0f1a;
+  color: var(--text);
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  touch-action: none;
+}
+body.flip-screen #app-root { transform: rotate(180deg); }
+#app-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--bg-1), var(--bg-2) 52%, var(--bg-3));
+}
+.screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  padding: 16px;
+  gap: 12px;
+  overflow-y: auto;
+  z-index: 10;
+}
+.screen.active { display: flex; }
+#splash-screen {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  z-index: 999;
+  background: radial-gradient(circle at 50% 35%, #7a2838 0%, #241236 62%, #0e0c18 100%);
+  cursor: pointer;
+}
+.splash-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0,0,0,0.45);
+  border: 1px solid rgba(255,255,255,0.2);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.splash-title {
+  font-size: clamp(32px, 7vw, 58px);
+  font-weight: 900;
+  letter-spacing: 2px;
+  margin: 0;
+  line-height: 1;
+}
+.splash-title span {
+  background: var(--accent-2);
+  color: #07130d;
+  padding: 2px 10px;
+  border-radius: 8px;
+  font-size: 0.55em;
+  vertical-align: middle;
+}
+.splash-bar-wrap {
+  width: min(380px, 82vw);
+  height: 10px;
+  background: rgba(0,0,0,0.55);
+  border: 1px solid rgba(255,255,255,0.22);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 18px auto 10px;
+}
+.splash-bar {
+  height: 100%;
+  width: 35%;
+  background: linear-gradient(90deg, var(--gold), var(--accent));
+  transition: width 0.15s linear;
+}
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.brand { font-weight: 900; font-size: 20px; letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
+.brand .ar-pill { background: var(--accent-2); color: #08150f; font-size: 11px; padding: 2px 7px; border-radius: 6px; }
+.wallet { display: flex; gap: 8px; font-size: 13px; font-weight: 700; }
+.pill { background: var(--panel); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; }
+.menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.btn { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 11px; padding: 10px 14px; font-weight: 700; font-size: 14px; cursor: pointer; }
+.btn.primary { background: linear-gradient(135deg, var(--accent), #ff4d2d); border-color: transparent; color: #fff; }
+.btn.active { outline: 2px solid var(--accent-2); background: rgba(25, 195, 125, 0.18); }
+.optics-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.optic-btn { flex: 1 1 60px; padding: 7px 8px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer; }
+.optic-btn.selected { background: var(--accent-2); color: #07140e; border-color: transparent; }
+.mp-box { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.mp-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.mp-input { flex: 1 1 140px; background: rgba(0,0,0,0.45); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; color: var(--text); font-weight: 700; font-size: 14px; text-transform: uppercase; }
+.mp-status { font-size: 12px; color: var(--accent-2); font-weight: 700; }
+#game-screen { padding: 0; gap: 0; background: #05070e; }
+#ar-camera-stage { position: absolute; inset: 0; overflow: hidden; transform: translate3d(0,0,0) scale(1); transform-origin: center center; transition: transform 0.18s ease-out; will-change: transform; }
+#ar-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+#ar-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(25,195,125,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(25,195,125,0.12) 1px, transparent 1px); background-size: 48px 48px; }
+#ar-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#ads-vignette { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.16s ease; background: radial-gradient(circle at center, transparent 42%, rgba(0,0,0,0.82) 100%); z-index: 15; }
+#ads-vignette.active { opacity: 1; }
+#scope-reticle { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 160px; height: 160px; border-radius: 50%; border: 2px solid rgba(25,195,125,0.8); pointer-events: none; display: none; z-index: 16; }
+#scope-reticle.active { display: block; }
+.hud-top { position: relative; z-index: 20; display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; gap: 10px; flex-wrap: wrap; }
+.hp-box { width: 220px; background: rgba(0,0,0,0.6); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; }
+.hp-bar-bg { height: 8px; background: rgba(255,255,255,0.15); border-radius: 999px; overflow: hidden; margin-top: 4px; }
+.hp-bar { height: 100%; width: 100%; background: var(--accent-2); transition: width 0.12s linear, background 0.2s ease; }
+.hp-bar.regen { box-shadow: 0 0 12px var(--accent-2); }
+#weapon-hud { position: fixed; right: 18px; bottom: 18px; z-index: 25; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; transform: translate3d(0,0,0); will-change: transform; }
+.weapon-svg-box { width: 170px; height: 74px; background: rgba(12,16,28,0.72); border: 1px solid var(--border); border-radius: 12px; display: flex; align-items: center; justify-content: center; transform: translate3d(0,0,0); will-change: transform; }
+.weapon-svg-box.recoil { transform: translate3d(10px, 4px, 0) rotate(3deg); }
+.controls-row { display: flex; gap: 10px; }
+.action-btn { width: 84px; height: 62px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.24); font-weight: 900; font-size: 13px; color: #fff; cursor: pointer; touch-action: none; }
+#btn-ads { background: rgba(34, 120, 220, 0.85); }
+#btn-ads.held { outline: 3px solid #7cd4ff; }
+#btn-fire { background: rgba(235, 58, 74, 0.9); }
+#btn-fire.held { outline: 3px solid #ffd166; }
+#btn-reload { background: rgba(35, 40, 62, 0.88); width: 72px; }
+#reload-wrap { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); width: 220px; background: rgba(0,0,0,0.75); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; display: none; z-index: 30; text-align: center; font-size: 12px; font-weight: 800; }
+#reload-bar { height: 6px; background: var(--gold); width: 0%; border-radius: 999px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div id="app-root">
+  <section id="splash-screen" class="screen active" onclick="enterMainMenu()">
+    <div>
+      <div class="splash-badge">ARENA • TACTICAL AR</div>
+      <h1 class="splash-title">LIGHT WARS <span>AR</span></h1>
+      <div style="margin-top:8px;color:#ffd8b5;font-size:13px;letter-spacing:1px;">LASER TAG • RHINO RUSH</div>
+      <div class="splash-bar-wrap"><div id="splash-bar" class="splash-bar"></div></div>
+      <div id="splash-status" style="font-size:13px;opacity:0.9;">YÜKLƏNİR...</div>
+      <div style="font-size:11px;opacity:0.65;margin-top:6px;">Keçmək üçün toxunun</div>
+    </div>
+  </section>
+
+  <section id="main-menu" class="screen">
+    <div class="topbar">
+      <div class="brand">LIGHT WARS <span class="ar-pill">AR</span></div>
+      <div class="wallet">
+        <div class="pill" id="coin-pill">🪙 2500</div>
+        <div class="pill" id="gem-pill">💎 120</div>
+      </div>
+    </div>
+    <div class="menu-grid">
+      <button class="btn primary" onclick="startMatch()">▶ OYUNA BAŞLA</button>
+      <button class="btn" onclick="showScreen('armory-screen')">🔫 CƏBBƏXANA / DÜRBÜNLƏR</button>
+      <button class="btn" onclick="showScreen('settings-screen')">⚙ AYARLAR</button>
+    </div>
+    <div class="mp-box">
+      <div style="font-weight:800;">👥 Dostla Oynama (2 Nəfərlik Otaq)</div>
+      <div class="mp-row">
+        <button class="btn" onclick="createMpRoom()">Otaq Yarat</button>
+        <input id="mp-room-input" class="mp-input" placeholder="OTAQ KODU (məs. LW42)" maxlength="10">
+        <button class="btn" onclick="joinMpRoom()">Qoşul</button>
+      </div>
+      <div id="mp-status" class="mp-status">Bağlantı yoxdur — lokal rejim</div>
+    </div>
+    <div class="card">
+      <div style="font-weight:800;">Aktiv Silah &amp; Dürbün</div>
+      <div id="active-loadout-summary" style="color:var(--muted);font-size:13px;"></div>
+    </div>
+  </section>
+
+  <section id="armory-screen" class="screen">
+    <div class="topbar">
+      <div class="brand">CƏBBƏXANA &amp; OPTİKA</div>
+      <button class="btn" onclick="showScreen('main-menu')">← Geri</button>
+    </div>
+    <div id="weapons-list" class="menu-grid"></div>
+  </section>
+
+  <section id="settings-screen" class="screen">
+    <div class="topbar">
+      <div class="brand">AYARLAR</div>
+      <button class="btn" onclick="showScreen('main-menu')">← Geri</button>
+    </div>
+    <div class="card">
+      <label style="display:flex;justify-content:space-between;align-items:center;font-weight:700;">
+        <span>Tərs Ekran (Upside-Down)</span>
+        <input type="checkbox" id="flip-toggle" onchange="toggleFlip(this.checked)">
+      </label>
+    </div>
+  </section>
+
+  <section id="game-screen" class="screen">
+    <div id="ar-camera-stage">
+      <video id="ar-video" autoplay playsinline muted></video>
+      <div id="ar-grid"></div>
+      <canvas id="ar-canvas"></canvas>
+    </div>
+    <div id="ads-vignette"></div>
+    <div id="scope-reticle"></div>
+    <div class="hud-top">
+      <div class="hp-box">
+        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
+          <span id="hp-text">HP 450 / 450</span>
+          <span id="regen-badge" style="color:var(--accent-2);"></span>
+        </div>
+        <div class="hp-bar-bg"><div id="hp-bar" class="hp-bar"></div></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <div class="pill" id="ammo-pill">30 / 30</div>
+        <div class="pill" id="zoom-pill">1.0x</div>
+        <div class="pill" id="score-pill">XAL: 0</div>
+        <div class="pill" id="mp-pill">👥 SOLO</div>
+        <button class="btn" onclick="exitMatch()">Çıx</button>
+      </div>
+    </div>
+    <div id="reload-wrap">
+      <div id="reload-label">DOLDURULUR...</div>
+      <div id="reload-bar"></div>
+    </div>
+    <div id="weapon-hud">
+      <div id="weapon-svg-box" class="weapon-svg-box"></div>
+      <div class="controls-row">
+        <button id="btn-ads" class="action-btn">NİŞAN</button>
+        <button id="btn-reload" class="action-btn">DOLDUR</button>
+        <button id="btn-fire" class="action-btn">ATƏŞ</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+function enterMainMenu() {
+  var splash = document.getElementById('splash-screen');
+  if (splash) {
+    splash.style.display = 'none';
+    splash.classList.remove('active');
+  }
+  var menu = document.getElementById('main-menu');
+  if (menu) menu.classList.add('active');
+}
+setTimeout(enterMainMenu, 600);
+window.addEventListener('error', enterMainMenu);
+window.addEventListener('unhandledrejection', enterMainMenu);
+</script>
+<script>
+(function() {
+  var MAX_HP = 450, REGEN_DELAY_MS = 2000, REGEN_RATE_PER_SEC = 35;
+  var OPTICS = [
+    { id: 'holo', label: 'HOLO', zoom: 1.35 },
+    { id: '2x', label: '2X', zoom: 2.0 },
+    { id: '4x', label: '4X', zoom: 4.0 },
+    { id: '6x', label: '6X', zoom: 6.0 }
+  ];
+  var WEAPONS = [
+    { id: 'pistol', name: 'Pulse Pistol', type: 'pistol', dmg: 14, mag: 15, rpm: 420, reloadMs: 1850, color: '#38bdf8' },
+    { id: 'smg', name: 'Vector SMG', type: 'smg', dmg: 12, mag: 32, rpm: 820, reloadMs: 2150, color: '#f59e0b' },
+    { id: 'rifle', name: 'Apex AR-15', type: 'rifle', dmg: 19, mag: 30, rpm: 640, reloadMs: 2450, color: '#19c37d' },
+    { id: 'shotgun', name: 'Breacher 12G', type: 'shotgun', dmg: 21, mag: 8, rpm: 150, reloadMs: 2900, color: '#fb7185' },
+    { id: 'lmg', name: 'Titan LMG', type: 'lmg', dmg: 20, mag: 75, rpm: 700, reloadMs: 3400, color: '#c084fc' },
+    { id: 'sniper', name: 'Rail Sniper', type: 'sniper', dmg: 21, mag: 6, rpm: 95, reloadMs: 3300, color: '#ffbe2e' }
+  ];
+  var state = {
+    coins: 2500, gems: 120, selectedWeaponId: 'rifle',
+    weaponOptics: { pistol: 'holo', smg: 'holo', rifle: '2x', shotgun: 'holo', lmg: '2x', sniper: '6x' },
+    hp: MAX_HP, lastDamageTime: 0, ammo: 30, reloading: false, reloadStart: 0,
+    lastShotTime: 0, adsHeld: false, fireHeld: false, adsPointerId: null, firePointerId: null,
+    score: 0, inMatch: false, drones: [], tracers: [], videoStream: null, videoTrack: null
+  };
+  try {
+    var saved = JSON.parse(localStorage.getItem('lw_ar_save_v1') || 'null');
+    if (saved) {
+      if (saved.selectedWeaponId) state.selectedWeaponId = saved.selectedWeaponId;
+      if (saved.weaponOptics) Object.assign(state.weaponOptics, saved.weaponOptics);
+      if (typeof saved.coins === 'number') state.coins = saved.coins;
+      if (typeof saved.gems === 'number') state.gems = saved.gems;
+    }
+  } catch (_) {}
+
+  function saveState() {
+    try { localStorage.setItem('lw_ar_save_v1', JSON.stringify({ coins: state.coins, gems: state.gems, selectedWeaponId: state.selectedWeaponId, weaponOptics: state.weaponOptics })); } catch (_) {}
+  }
+  function getWeapon() { return WEAPONS.find(function(w){ return w.id === state.selectedWeaponId; }) || WEAPONS[0]; }
+  function getOptic() { var id = state.weaponOptics[getWeapon().id] || 'holo'; return OPTICS.find(function(o){ return o.id === id; }) || OPTICS[0]; }
+
+  var audioCtx = null;
+  function ensureAudio() {
+    try {
+      if (!audioCtx) { var Ctx = window.AudioContext || window.webkitAudioContext; if (Ctx) audioCtx = new Ctx(); }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (_) {}
+  }
+  function playGunshot(type) {
+    ensureAudio();
+    if (!audioCtx) return;
+    try {
+      var now = audioCtx.currentTime, len = type === 'sniper' ? 0.34 : type === 'shotgun' ? 0.28 : 0.16;
+      var buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * len), audioCtx.sampleRate), data = buf.getChannelData(0);
+      for (var i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.25));
+      var noise = audioCtx.createBufferSource(); noise.buffer = buf;
+      var filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(type === 'sniper' ? 950 : type === 'shotgun' ? 780 : 1450, now);
+      var gain = audioCtx.createGain(); gain.gain.setValueAtTime(type === 'sniper' ? 0.55 : 0.42, now); gain.gain.exponentialRampToValueAtTime(0.001, now + len);
+      noise.connect(filter).connect(gain).connect(audioCtx.destination); noise.start(now);
+    } catch (_) {}
+  }
+  function playReloadClick() {
+    ensureAudio();
+    if (!audioCtx) return;
+    try {
+      var now = audioCtx.currentTime, osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = 'square'; osc.frequency.setValueAtTime(1900, now); osc.frequency.exponentialRampToValueAtTime(600, now + 0.035);
+      g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      osc.connect(g).connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.045);
+    } catch (_) {}
+  }
+
+  window.showScreen = function(id) {
+    document.querySelectorAll('.screen').forEach(function(s){ if (s.id !== 'splash-screen') s.classList.remove('active'); });
+    var el = document.getElementById(id); if (el) el.classList.add('active');
+    if (id === 'main-menu') renderMainMenu();
+    if (id === 'armory-screen') renderArmory();
+  };
+
+  function renderMainMenu() {
+    var w = getWeapon(), o = getOptic();
+    document.getElementById('coin-pill').textContent = '🪙 ' + state.coins;
+    document.getElementById('gem-pill').textContent = '💎 ' + state.gems;
+    document.getElementById('active-loadout-summary').textContent = w.name + ' • Hasar: ' + Math.min(21, w.dmg) + ' • Daraq: ' + w.mag + ' • Dürbün: ' + o.label + ' (' + o.zoom + 'x)';
+  }
+
+  function renderArmory() {
+    var wrap = document.getElementById('weapons-list'); wrap.innerHTML = '';
+    WEAPONS.forEach(function(w) {
+      var sel = state.weaponOptics[w.id] || 'holo';
+      var card = document.createElement('div'); card.className = 'card';
+      card.innerHTML = '<div style="display:flex;justify-content:space-between;"><strong>' + w.name + '</strong><span style="color:var(--gold);font-size:12px;font-weight:800;">DMG ' + Math.min(21, w.dmg) + '</span></div>' +
+        '<div class="optics-row">' + OPTICS.map(function(o){ return '<button class="optic-btn ' + (sel === o.id ? 'selected' : '') + '" data-wid="' + w.id + '" data-oid="' + o.id + '">' + o.label + '</button>'; }).join('') + '</div>' +
+        '<button class="btn ' + (state.selectedWeaponId === w.id ? 'active' : 'primary') + '" data-equip="' + w.id + '">' + (state.selectedWeaponId === w.id ? 'SEÇİLİB' : 'SEÇ') + '</button>';
+      wrap.appendChild(card);
+    });
+    wrap.querySelectorAll('.optic-btn').forEach(function(btn){ btn.onclick = function(){ state.weaponOptics[btn.dataset.wid] = btn.dataset.oid; saveState(); renderArmory(); }; });
+    wrap.querySelectorAll('[data-equip]').forEach(function(btn){ btn.onclick = function(){ state.selectedWeaponId = btn.dataset.equip; saveState(); renderArmory(); }; });
+  }
+
+  window.toggleFlip = function(c) { document.body.classList.toggle('flip-screen', !!c); };
+
+  function renderWeaponSvg() {
+    var w = getWeapon();
+    document.getElementById('weapon-svg-box').innerHTML = '<svg width="144" height="54" viewBox="0 0 144 54"><rect x="14" y="18" width="76" height="18" rx="4" fill="#232942" stroke="' + w.color + '" stroke-width="2"/><rect x="90" y="22" width="38" height="8" rx="2" fill="' + w.color + '"/></svg>';
+  }
+
+  async function startCamera() {
+    var video = document.getElementById('ar-video');
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      state.videoStream = stream; state.videoTrack = stream.getVideoTracks()[0] || null;
+      video.srcObject = stream; video.style.display = 'block';
+    } catch (_) { video.style.display = 'none'; }
+  }
+  function stopCamera() {
+    try { if (state.videoStream) state.videoStream.getTracks().forEach(function(t){ t.stop(); }); } catch (_) {}
+    state.videoStream = null; state.videoTrack = null;
+  }
+  async function applyCameraZoom(z) {
+    var stage = document.getElementById('ar-camera-stage');
+    stage.style.transform = 'translate3d(0,0,0) scale(' + Math.min(2.6, 1 + (z - 1) * 0.25).toFixed(2) + ')';
+    if (state.videoTrack && state.videoTrack.getCapabilities) {
+      try {
+        var caps = state.videoTrack.getCapabilities();
+        if (caps && caps.zoom) await state.videoTrack.applyConstraints({ advanced: [{ zoom: Math.max(caps.zoom.min, Math.min(caps.zoom.max, z)) }] });
+      } catch (_) {}
+    }
+  }
+
+  window.startMatch = function() {
+    ensureAudio(); enterMainMenu();
+    var w = getWeapon();
+    state.inMatch = true; state.hp = MAX_HP; state.ammo = w.mag; state.reloading = false; state.score = 0; state.lastDamageTime = performance.now() - 5000;
+    state.drones = [0,1,2,3].map(function(i){ return { x: 0.2 + i * 0.2, y: 0.35 + (i % 2) * 0.15, vx: (i % 2 === 0 ? 1 : -1) * 0.14, hp: 100, lastFire: performance.now() + i * 700 }; });
+    renderWeaponSvg(); showScreen('game-screen'); startCamera(); updateHud();
+  };
+  window.exitMatch = function() { state.inMatch = false; state.adsHeld = false; state.fireHeld = false; applyCameraZoom(1); stopCamera(); showScreen('main-menu'); };
+
+  function startReload() {
+    var w = getWeapon();
+    if (state.reloading || state.ammo >= w.mag) return;
+    state.reloading = true; state.reloadStart = performance.now(); playReloadClick();
+    document.getElementById('reload-wrap').style.display = 'block';
+  }
+  function fireWeapon(now) {
+    var w = getWeapon();
+    if (!state.inMatch || state.reloading || (now - state.lastShotTime) < (60000 / w.rpm)) return;
+    if (state.ammo <= 0) { startReload(); return; }
+    state.lastShotTime = now; state.ammo -= 1; playGunshot(w.type);
+    var box = document.getElementById('weapon-svg-box'); box.classList.add('recoil'); setTimeout(function(){ box.classList.remove('recoil'); }, 75);
+    var dmg = Math.min(21, w.dmg);
+    state.drones.forEach(function(d){ if (Math.hypot(d.x - 0.5, d.y - 0.5) < 0.16) { d.hp -= dmg; state.score += dmg * 10; if (d.hp <= 0) { d.hp = 100; state.coins += 25; } } });
+    state.tracers.push({ x: 0.5, y: 0.5, t: now });
+    if (mpState.connected) sendMpPacket({ type: 'hit', dmg: dmg, score: state.score, hp: state.hp, weapon: w.name });
+    if (state.ammo === 0) startReload();
+  }
+
+  var btnAds = document.getElementById('btn-ads'), btnFire = document.getElementById('btn-fire'), btnReload = document.getElementById('btn-reload');
+  btnAds.addEventListener('pointerdown', function(e){ e.preventDefault(); state.adsPointerId = e.pointerId; state.adsHeld = true; btnAds.classList.add('held'); document.getElementById('ads-vignette').classList.add('active'); document.getElementById('scope-reticle').classList.add('active'); applyCameraZoom(getOptic().zoom); });
+  function releaseAds(e){ if (state.adsPointerId !== null && e.pointerId !== state.adsPointerId) return; state.adsPointerId = null; state.adsHeld = false; btnAds.classList.remove('held'); document.getElementById('ads-vignette').classList.remove('active'); document.getElementById('scope-reticle').classList.remove('active'); applyCameraZoom(1); }
+  btnAds.addEventListener('pointerup', releaseAds); btnAds.addEventListener('pointercancel', releaseAds);
+  btnFire.addEventListener('pointerdown', function(e){ e.preventDefault(); state.firePointerId = e.pointerId; state.fireHeld = true; btnFire.classList.add('held'); fireWeapon(performance.now()); });
+  function releaseFire(e){ if (state.firePointerId !== null && e.pointerId !== state.firePointerId) return; state.firePointerId = null; state.fireHeld = false; btnFire.classList.remove('held'); }
+  btnFire.addEventListener('pointerup', releaseFire); btnFire.addEventListener('pointercancel', releaseFire);
+  btnReload.addEventListener('click', startReload);
+
+  var peer = null, conn = null, lastMpSync = 0;
+  var mpState = { roomCode: '', connected: false, peerScore: 0, peerHp: MAX_HP };
+  function setMpStatus(msg, isErr) {
+    var el = document.getElementById('mp-status'); if (el) { el.textContent = msg; el.style.color = isErr ? 'var(--danger)' : 'var(--accent-2)'; }
+    var pill = document.getElementById('mp-pill'); if (pill) pill.textContent = mpState.connected ? ('👥 DOST: ' + mpState.peerScore + ' XAL (' + Math.round(mpState.peerHp) + ' HP)') : (mpState.roomCode ? ('👥 ' + mpState.roomCode) : '👥 SOLO');
+  }
+  function sendMpPacket(pkt) { try { if (conn && conn.open) conn.send(pkt); } catch (_) {} }
+  function loadPeerJs(cb) {
+    if (window.Peer) return cb(null);
+    var s = document.createElement('script'); s.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+    s.onload = function(){ cb(null); }; s.onerror = function(){ cb(new Error('err')); }; document.head.appendChild(s);
+  }
+  function bindPeerConn(c) {
+    conn = c;
+    conn.on('open', function(){ mpState.connected = true; setMpStatus('Bağlandı! Otaq: ' + mpState.roomCode, false); sendMpPacket({ type: 'state', score: state.score, hp: state.hp }); });
+    conn.on('data', function(pkt){
+      if (!pkt) return;
+      if (pkt.type === 'state') { mpState.peerScore = pkt.score || 0; mpState.peerHp = pkt.hp || MAX_HP; setMpStatus('Dost: ' + mpState.peerScore + ' XAL • ' + Math.round(mpState.peerHp) + ' HP', false); }
+      else if (pkt.type === 'hit') { state.hp = Math.max(0, state.hp - Math.min(21, pkt.dmg || 12)); state.lastDamageTime = performance.now(); updateHud(); }
+    });
+  }
+  window.createMpRoom = function() {
+    var code = (document.getElementById('mp-room-input').value || ('LW' + Math.floor(1000 + Math.random() * 9000))).trim().toUpperCase();
+    document.getElementById('mp-room-input').value = code; mpState.roomCode = code; setMpStatus('Otaq yaradılır: ' + code, false);
+    loadPeerJs(function(err){ if (err) return setMpStatus('PeerJS yüklənmədi', true); peer = new window.Peer('lightwars-' + code.toLowerCase()); peer.on('open', function(){ setMpStatus('Otaq hazırdır: ' + code, false); }); peer.on('connection', bindPeerConn); });
+  };
+  window.joinMpRoom = function() {
+    var code = (document.getElementById('mp-room-input').value || '').trim().toUpperCase();
+    if (!code) return setMpStatus('Otaq kodu yazın', true);
+    mpState.roomCode = code; setMpStatus(code + ' otağına qoşulur...', false);
+    loadPeerJs(function(err){ if (err) return setMpStatus('PeerJS yüklənmədi', true); peer = new window.Peer(); peer.on('open', function(){ bindPeerConn(peer.connect('lightwars-' + code.toLowerCase(), { reliable: true })); }); });
+  };
+
+  function updateHud() {
+    var w = getWeapon(), o = getOptic();
+    document.getElementById('hp-text').textContent = 'HP ' + Math.round(state.hp) + ' / ' + MAX_HP;
+    document.getElementById('hp-bar').style.width = ((state.hp / MAX_HP) * 100) + '%';
+    document.getElementById('ammo-pill').textContent = state.ammo + ' / ' + w.mag;
+    document.getElementById('zoom-pill').textContent = state.adsHeld ? (o.zoom.toFixed(1) + 'x') : '1.0x';
+    document.getElementById('score-pill').textContent = 'XAL: ' + state.score;
+    setMpStatus(mpState.connected ? ('Dost: ' + mpState.peerScore + ' XAL') : (mpState.roomCode ? ('Otaq: ' + mpState.roomCode) : 'Bağlantı yoxdur — lokal rejim'), false);
+  }
+
+  var canvas = document.getElementById('ar-canvas'), ctx = canvas.getContext('2d'), lastFrame = performance.now();
+  function loop(now) {
+    var dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
+    if (state.inMatch) {
+      if (state.fireHeld) fireWeapon(now);
+      if (state.reloading) {
+        var w = getWeapon(), pct = Math.min(1, (now - state.reloadStart) / w.reloadMs);
+        document.getElementById('reload-bar').style.width = (pct * 100) + '%';
+        if (pct >= 1) { state.reloading = false; state.ammo = w.mag; playReloadClick(); document.getElementById('reload-wrap').style.display = 'none'; }
+      }
+      state.drones.forEach(function(d){ d.x += d.vx * dt; if (d.x < 0.12 || d.x > 0.88) d.vx *= -1; if (now - d.lastFire > 2800) { d.lastFire = now; state.hp = Math.max(0, state.hp - 12); state.lastDamageTime = now; } });
+      var hpBar = document.getElementById('hp-bar'), regenBadge = document.getElementById('regen-badge');
+      if (state.hp < MAX_HP && (now - state.lastDamageTime) >= REGEN_DELAY_MS) { state.hp = Math.min(MAX_HP, state.hp + REGEN_RATE_PER_SEC * dt); hpBar.classList.add('regen'); regenBadge.textContent = '+HP'; }
+      else { hpBar.classList.remove('regen'); regenBadge.textContent = ''; }
+      if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      state.drones.forEach(function(d){ ctx.beginPath(); ctx.arc(d.x * canvas.width, d.y * canvas.height, 24, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,59,92,0.28)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ff3b5c'; ctx.stroke(); });
+      state.tracers = state.tracers.filter(function(t){ return now - t.t < 90; });
+      state.tracers.forEach(function(t){ ctx.beginPath(); ctx.moveTo(canvas.width * 0.78, canvas.height * 0.85); ctx.lineTo(t.x * canvas.width, t.y * canvas.height); ctx.strokeStyle = 'rgba(255,190,46,0.85)'; ctx.lineWidth = 3; ctx.stroke(); });
+      if (mpState.connected && (now - lastMpSync) > 500) { lastMpSync = now; sendMpPacket({ type: 'state', score: state.score, hp: state.hp }); }
+      updateHud();
+    }
+    requestAnimationFrame(loop);
+  }
+  renderMainMenu();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
